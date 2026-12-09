@@ -19,15 +19,21 @@
         'ratio',
         'actions'
       ],
-      sortBy: 'added_on',            // any column above except actions; ties fall back to newest added; 'status' puts downloading first when asc
+      sortBy: 'smart',               // glance default: problems, then soonest ETA, then just finished; or any column above except actions (table default: 'added_on')
       sortOrder: 'desc',             // "asc" | "desc"
       compact: false,                // tighter row and cell spacing
       scale: 0.6,                    // display scale (0.01 – 10)
       showProgressBar: true,         // false = percentage text only, no bar
 
-      headerDetails: {               // stat panel below the module title (max 9 shown — 3 cols × 3 rows)
+      idleCollapse: false,           // glance: true = shrink to one summary line when nothing needs attention
+      problems: {                    // glance: when a torrent or the disk needs attention
+        stalledMinutes: 10,          // a download stalled this long becomes a problem
+        minFreeGB: 10,               // warn when free disk space drops below this
+      },
+
+      headerDetails: {               // glance: rotating spotlight; table: stat panel (max 9 shown — 3 cols × 3 rows)
         show: true,
-        components: [                // remove any entry to hide that stat; order = left-to-right, top-to-bottom
+        components: [                // optional on glance (replaces the default spotlight); remove any entry to hide that stat
           'downloadedSession',       // bytes downloaded this session
           'uploadedSession',         // bytes uploaded this session
           'downloadLimit',           // global DL cap (∞ = unlimited)
@@ -61,6 +67,10 @@
     polling: {
       updateInterval: 5000,          // ms between polls (min: 1000)
       pollTimeout: 8000,            // request timeout in ms (min: 500)
+    },
+
+    notifications: {
+      showAlert: false,              // true = also show completed and problem torrents with the MagicMirror alert module
     },
 
     connection: {
