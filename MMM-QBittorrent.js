@@ -8,7 +8,7 @@ Module.register("MMM-QBittorrent", {
   defaults: {},
 
   start() {
-    const missing = ["Config", "TorrentState", "Format", "TorrentRow", "TorrentView", "Motion", "Columns", "Glance", "Table"].filter(n => !window[`MMMQB${n}`]);
+    const missing = ["Config", "TorrentState", "Format", "TorrentRow", "TorrentView", "Triage", "Roller", "Motion", "Columns", "Glance", "Table"].filter(n => !window[`MMMQB${n}`]);
     if (missing.length > 0) {
       this.startError = `Failed to load: ${missing.join(", ")}`;
       console.error("[MMM-QBittorrent]", this.startError);
@@ -37,7 +37,13 @@ Module.register("MMM-QBittorrent", {
       motion: this.motion,
       view: this.view,
       locale: this.config.language || navigator.language,
-      position: this.data?.position || ""
+      position: this.data?.position || "",
+      emit: (type, payload) => {
+        this.sendNotification(type, payload);
+        if (!normalized.notifications.showAlert) return;
+        const done = type === "QB_TORRENT_COMPLETED";
+        this.sendNotification("SHOW_ALERT", { type: "notification", title: done ? "Download complete" : "Torrent problem", message: done ? payload.name : `${payload.name}: ${payload.reason}` });
+      }
     });
     this.sslWarning = null;
 
@@ -61,7 +67,7 @@ Module.register("MMM-QBittorrent", {
   },
 
   getScripts() {
-    return ["config", "torrent-state", "format", "torrent-row", "torrent-view", "motion", "columns", "glance", "table"].map(name => this.file(`lib/${name}.js`));
+    return ["config", "torrent-state", "format", "torrent-row", "torrent-view", "triage", "roller", "motion", "columns", "glance", "table"].map(name => this.file(`lib/${name}.js`));
   },
 
   getStyles() {
