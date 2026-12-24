@@ -31,6 +31,11 @@ module.exports = NodeHelper.create({
     return true
   },
 
+  resolveConfig(payload) {
+    const own = (global.config?.modules || []).find(m => !m.disabled && String(m.module).split("/").pop() === this.name)
+    return Config.normalize((own ? own.config : payload) || {})
+  },
+
   startPipeline(tls) {
     this.pipeline = createPipeline({
       connection: this.config.connection,
@@ -52,24 +57,24 @@ module.exports = NodeHelper.create({
 
   socketNotificationReceived(notification, payload) {
     if (notification === "QB_INIT") {
-      this.stopPipeline()
-      this.config = Config.normalize(payload)
-      const tls = createTls({ tls: this.config.connection.tls, baseDir: __dirname })
-
-      if (!this.validateConfig(this.config, tls)) {
-        this.sendSocketNotification("QB_ERROR", { message: "Invalid configuration", failures: 0 })
-        return
+      this.config = this.config || this.resolveConfig(payload)
+      if (this.pipeline) this.pipeline.replay()
+      else {
+        const tls = createTls({ tls: this.config.connection.tls, baseDir: __dirname })
+        if (!this.validateConfig(this.config, tls)) {
+          this.sendSocketNotification("QB_ERROR", { reason: "config", persistent: true, paused: true })
+          return
+        }
+        this.startPipeline(tls)
       }
 
-      this.startPipeline(tls)
-
       if (this.config.connection.tls.rejectUnauthorized === false) {
-        this.sendSocketNotification("QB_WARN", { message: "SSL certificate validation disabled" })
+        this.sendSocketNotification("QB_WARN", {})
       }
     }
     else if (notification === "QB_ACTION") {
-      if (this.pipeline) this.pipeline.act(payload)
-      else this.log("Action received before initialization, dropping")
+      if (this.pipeline && this.config.display.columns.includes("actions")) this.pipeline.act(payload)
+      else this.log("Action received before initialization or while actions are off, dropping")
     }
     else if (notification === "QB_SUSPEND") {
       if (this.pipeline) this.pipeline.suspend()

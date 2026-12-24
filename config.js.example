@@ -8,7 +8,7 @@
 
     display: {
       layout: "glance",              // "glance" (default, large and glanceable) | "table" (columns below apply to table; glance shows buttons when 'actions' is listed)
-      maxItems: 5,                   // max torrents shown (hard cap: 50)
+      maxItems: 4,                   // max torrents shown (hard cap: 50; table default: 5)
       viewFilter: "all",             // "all" | "downloading" | "completed" | "paused"
       columns: [                     // available: name, size, progress, status, seeds, peers,
         'name',                      //            dlspeed, upspeed, eta, ratio, added_on, actions
@@ -21,8 +21,9 @@
       ],
       sortBy: 'smart',               // glance default: problems, then soonest ETA, then just finished; or any column above except actions (table default: 'added_on')
       sortOrder: 'desc',             // "asc" | "desc"
-      compact: false,                // tighter row and cell spacing
-      scale: 0.6,                    // display scale (0.01 – 10)
+      compact: false,                // tighter spacing; also hides the glance speed chart
+      scale: 1,                      // display scale (0.01 – 10; table default: 0.6)
+      headerAlign: null,             // "left" | "center" | "right" (null = follow the module position)
       showProgressBar: true,         // false = percentage text only, no bar
 
       idleCollapse: false,           // glance: true = shrink to one summary line when nothing needs attention
@@ -32,18 +33,18 @@
       },
 
       headerDetails: {               // glance: rotating spotlight; table: stat panel (max 9 shown — 3 cols × 3 rows)
-        show: true,
-        components: [                // optional on glance (replaces the default spotlight); remove any entry to hide that stat
-          'downloadedSession',       // bytes downloaded this session
-          'uploadedSession',         // bytes uploaded this session
-          'downloadLimit',           // global DL cap (∞ = unlimited)
-          'uploadLimit',             // global UL cap (∞ = unlimited)
-          'totalShareRatio',         // uploaded / downloaded across all torrents
-          'completionRatio',         // % of torrents fully downloaded
-          'connectedSeeds',          // sum of connected seeds
-          'connectedLeechers',       // sum of connected leechers
-          'totalPeers',              // seeds + leechers combined
-        ]
+        show: true,                  // table default: false
+        // components: [             // uncomment to choose stats; on glance this replaces the default spotlight
+        //   'downloadedSession',       // bytes downloaded this session
+        //   'uploadedSession',         // bytes uploaded this session
+        //   'downloadLimit',           // global DL cap (∞ = unlimited)
+        //   'uploadLimit',             // global UL cap (∞ = unlimited)
+        //   'totalShareRatio',         // uploaded / downloaded across all torrents
+        //   'completionRatio',         // % of torrents fully downloaded
+        //   'connectedSeeds',          // sum of connected seeds
+        //   'connectedLeechers',       // sum of connected leechers
+        //   'totalPeers',              // seeds + leechers combined
+        // ]
       },
 
       colors: {                      // override state colours (null = use theme default)
@@ -65,8 +66,10 @@
     },
 
     polling: {
-      updateInterval: 5000,          // ms between polls (min: 1000)
-      pollTimeout: 8000,            // request timeout in ms (min: 500)
+      updateInterval: 5000,          // ms between polls (min: 1000); 4x slower while nothing is downloading
+      pollTimeout: 8000,             // request timeout in ms (min: 500)
+      maxConsecutiveFailures: 3,     // failed polls in a row before the startup error shows
+      pauseOnRepeatedFailures: false, // true = then stop polling until the module is shown again or the page reloads
     },
 
     notifications: {
@@ -75,7 +78,13 @@
 
     connection: {
       tls: {
-        rejectUnauthorized: true,    // false = accept self-signed certificates
+        rejectUnauthorized: true,    // false = accept self-signed certificates (testing only)
+        ca: null,                    // path to a CA certificate, or a list of paths
+        cert: null,                  // client certificate path (needs key)
+        key: null,                   // client private key path (needs cert)
+        passphrase: null,            // passphrase for the private key
+        minVersion: "TLSv1.2",
+        maxVersion: null,
       }
     },
   }
